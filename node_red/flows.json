@@ -1,0 +1,327 @@
+[
+    {
+        "id": "02826f78f8336994",
+        "type": "tab",
+        "label": "Flow 1",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "47d964cff08b70f0",
+        "type": "tab",
+        "label": "IoT hőmérséklet",
+        "disabled": false
+    },
+    {
+        "id": "ws_listener",
+        "type": "websocket-listener",
+        "path": "/ws",
+        "wholemsg": "false"
+    },
+    {
+        "id": "06194e31f2c26cfc",
+        "type": "mqtt-broker",
+        "name": "Mosquitto (localhost)",
+        "broker": "localhost",
+        "port": "1883",
+        "clientid": "nodered-menets",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "9aae7d586c28f444",
+        "type": "mqtt-broker",
+        "name": "EMQX publikus broker",
+        "broker": "broker.emqx.io",
+        "port": "1883",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "6f5b5181263b08b5",
+        "type": "mqtt-broker",
+        "name": "EMQX publikus broker",
+        "broker": "broker.emqx.io",
+        "port": "1883",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "61417a7b3a0c1c6b",
+        "type": "mqtt-broker",
+        "name": "EMQX publikus broker",
+        "broker": "broker.emqx.io",
+        "port": "1883",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "8772908998127ef2",
+        "type": "comment",
+        "z": "47d964cff08b70f0",
+        "name": "1) ESP -> WebSocket -> Node-RED -> dashboard + Firebase   2) ESP -> MQTT broker -> Node-RED (megfigyelés)",
+        "info": "A Firebase mentést ez a flow végzi (firebase-admin, service account kulccsal), ugyanabba a sensor_logs/ESP32_Nappali/<dátum>/<idő> szerkezetbe, mint a régi new_server.js.",
+        "x": 420,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "90acc64788f8dcce",
+        "type": "websocket in",
+        "z": "47d964cff08b70f0",
+        "name": "ESP32 / böngésző",
+        "server": "ws_listener",
+        "client": "",
+        "x": 150,
+        "y": 120,
+        "wires": [
+            [
+                "dc5377d458f877d5",
+                "5dc9368b627895f1"
+            ]
+        ]
+    },
+    {
+        "id": "dc5377d458f877d5",
+        "type": "function",
+        "z": "47d964cff08b70f0",
+        "name": "Feldolgozás",
+        "func": "let d = msg.payload;\nif (typeof d === 'string') {\n    try { d = JSON.parse(d); } catch (e) { return [null, null]; }\n}\nif (!d || d.type !== 'sensor_data') return [null, null];\n\nflow.set('temperature', d.temperature);\nflow.set('humidity', d.humidity);\nflow.set('relay', d.relay);\n\n// 1. kimenet: továbbítás minden csatlakozott dashboardnak (broadcast)\nlet out = { payload: JSON.stringify(d) };\n\n// 2. kimenet: olvasható állapot a debug fülre\nlet info = { payload: `Hőm: ${d.temperature.toFixed(1)} °C | Pára: ${d.humidity.toFixed(1)} % | Relé: ${d.relay ? 'BE (zöld LED)' : 'KI (piros LED)'}` };\n\nnode.status({ fill: d.relay ? 'green' : 'red', shape: 'dot', text: d.temperature.toFixed(1) + ' °C' });\nreturn [out, info];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 350,
+        "y": 120,
+        "wires": [
+            [
+                "e5ef97cdfc820af2"
+            ],
+            [
+                "6e9bd7b84e613a3e"
+            ]
+        ]
+    },
+    {
+        "id": "e5ef97cdfc820af2",
+        "type": "websocket out",
+        "z": "47d964cff08b70f0",
+        "name": "Dashboard (broadcast)",
+        "server": "ws_listener",
+        "client": "",
+        "x": 600,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "6e9bd7b84e613a3e",
+        "type": "debug",
+        "z": "47d964cff08b70f0",
+        "name": "Állapot",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "x": 580,
+        "y": 160,
+        "wires": []
+    },
+    {
+        "id": "6ca694ea9bf9929f",
+        "type": "mqtt in",
+        "z": "47d964cff08b70f0",
+        "name": "szakdolgozat/sensor/dht22",
+        "topic": "szakdolgozat/sensor/dht22",
+        "qos": "1",
+        "datatype": "json",
+        "broker": "61417a7b3a0c1c6b",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 170,
+        "y": 240,
+        "wires": [
+            [
+                "dc1d257588689109"
+            ]
+        ]
+    },
+    {
+        "id": "dc1d257588689109",
+        "type": "debug",
+        "z": "47d964cff08b70f0",
+        "name": "MQTT adat",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "x": 420,
+        "y": 240,
+        "wires": []
+    },
+    {
+        "id": "3bfcd67873020fa4",
+        "type": "mqtt in",
+        "z": "47d964cff08b70f0",
+        "name": "szakdolgozat/status",
+        "topic": "szakdolgozat/status",
+        "qos": "1",
+        "datatype": "auto-detect",
+        "broker": "61417a7b3a0c1c6b",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 150,
+        "y": 300,
+        "wires": [
+            [
+                "3b3a9fed66564154"
+            ]
+        ]
+    },
+    {
+        "id": "3b3a9fed66564154",
+        "type": "debug",
+        "z": "47d964cff08b70f0",
+        "name": "ESP állapot (online/offline)",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": true,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "payload",
+        "statusType": "auto",
+        "x": 420,
+        "y": 300,
+        "wires": []
+    },
+    {
+        "id": "5dc9368b627895f1",
+        "type": "function",
+        "z": "47d964cff08b70f0",
+        "name": "Firebase mentés",
+        "func": "if (!context.get('ready')) return null;\n\nlet d = msg.payload;\nif (typeof d === 'string') {\n    try { d = JSON.parse(d); } catch (e) { return null; }\n}\nif (!d || d.type !== 'sensor_data') return null;\n\n// Ugyanaz a szerkezet, mint a régi new_server.js-ben:\n// sensor_logs/ESP32_Nappali/<dátum>/<idő>\nconst now = new Date();\nconst dateFolder = now.toISOString().split('T')[0];                    // pl. 2026-12-10\nconst timeFolder = now.toLocaleTimeString('hu-HU').replace(/:/g, '-'); // pl. 16-30-45\n\nconst path = `sensor_logs/ESP32_Nappali/${dateFolder}/${timeFolder}`;\ntry {\n    const fbDb = global.get('fbDb');\n    await fbDb.getDatabase().ref(path).set({\n        'hőmérséklet': d.temperature,\n        'pára': d.humidity,\n        'relé': d.relay\n    });\n    node.status({ fill: 'green', shape: 'dot', text: 'Mentve: ' + timeFolder });\n    return { payload: `☁️ Adat mentve: ${dateFolder} -> ${timeFolder}` };\n} catch (err) {\n    node.status({ fill: 'red', shape: 'dot', text: 'Mentési hiba' });\n    node.error('Firebase mentési hiba: ' + err.message);\n    return null;\n}",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "// A Node-RED indulásakor / deploy-kor egyszer fut le\nconst KEY_PATH = os.homedir() + '/.node-red/firebase-key.json';\nconst DB_URL = \"https://szakdolgozat-36eb8-default-rtdb.europe-west1.firebasedatabase.app/\";\n\ntry {\n    const fbApp = global.get('fbApp');   // a settings.js-ben (functionGlobalContext) betöltött firebase-admin/app\n    if (!fbApp) throw new Error(\"Hiányzik a globális 'fbApp'. Add hozzá a settings.js functionGlobalContext részéhez, majd indítsd újra a Node-RED-et.\");\n\n    const key = JSON.parse(fs.readFileSync(KEY_PATH, 'utf8'));\n    if (fbApp.getApps().length === 0) {\n        fbApp.initializeApp({\n            credential: fbApp.cert(key),\n            databaseURL: DB_URL\n        });\n    }\n    context.set('ready', true);\n    node.status({ fill: 'green', shape: 'ring', text: 'Firebase kész' });\n} catch (e) {\n    context.set('ready', false);\n    node.status({ fill: 'red', shape: 'ring', text: 'Firebase hiba' });\n    node.error('Firebase inicializálási hiba: ' + e.message);\n}",
+        "finalize": "",
+        "libs": [
+            {
+                "var": "fs",
+                "module": "fs"
+            },
+            {
+                "var": "os",
+                "module": "os"
+            }
+        ],
+        "x": 370,
+        "y": 190,
+        "wires": [
+            [
+                "765ae842025413ad"
+            ]
+        ]
+    },
+    {
+        "id": "765ae842025413ad",
+        "type": "debug",
+        "z": "47d964cff08b70f0",
+        "name": "Firebase",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "x": 590,
+        "y": 190,
+        "wires": []
+    }
+]
