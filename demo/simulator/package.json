@@ -1,0 +1,6 @@
+{
+  "name": "esp32-simulator",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": { "ws": "^8.18.0", "mqtt": "^5.10.0", "firebase-admin": "^13.0.0" }
+}
