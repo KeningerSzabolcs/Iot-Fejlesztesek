@@ -1,0 +1,9 @@
+{
+  "name": "iot-projekt-node-red",
+  "version": "1.0.0",
+  "description": "Node-RED edge gateway: WebSocket/MQTT fogadás, dashboard kiszolgálás, Firebase mentés",
+  "private": true,
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}
