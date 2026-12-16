@@ -1,0 +1,16 @@
+# Titkok
+.env
+secrets.*
+config.local.json
+firmware/include/config.h
+firebase-key*.json
+serviceAccount*.json
+*.pem
+*.key
+
+# Generált / ideiglenes
+data/
+node_modules/
+.vscode/
+.pio/
+.DS_Store
