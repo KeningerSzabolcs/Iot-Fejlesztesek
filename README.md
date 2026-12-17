@@ -8,10 +8,7 @@
 **Fő funkció:** a DHT22 szenzor adatait egy ESP32-C3 olvassa, **helyben** dönt (25 °C fölött relé BE + zöld LED, alatta piros LED), az adatot MQTT-n és WebSocketen továbbítja; a Node-RED megjeleníti a dashboardon és Firebase-be naplózza.
 
 ## 2. Csapattagok
-| Név | Neptun-kód | GitHub | Felelősségi terület |
-|---|---|---|---|
-| _kitöltendő_ | _kitöltendő_ | _kitöltendő_ | firmware, hardver |
-| _kitöltendő_ | _kitöltendő_ | _kitöltendő_ | Node-RED, dashboard, felhő |
+Kéninger Szabolcs BY7UPE
 
 ## 3. Funkcionális követelmények
 | Követelmény | Állapot | Megvalósítás |
