@@ -5,7 +5,7 @@
 #include <DHT.h>
 #include <ArduinoJson.h>
 
-#include "config.h"   // titkok és hálózati beállítások (NINCS a repóban, lásd config.example.h)
+#include "config.h"
 
 // ======================= Beállítások a config.h-ból =======================
 const char* ssid              = WIFI_SSID;
@@ -43,7 +43,9 @@ bool manualMode = false;   // true: a relét kézi parancs vezérli, az automata
 unsigned long lastReadTime = 0;
 const unsigned long readInterval = 2000;          // DHT22 korlát
 unsigned long lastConnectedTime = 0;
-const unsigned long timeoutInterval = 60000;      // watchdog: 60 mp
+const unsigned long timeoutInterval = 600000;     // watchdog: 10 perc kapcsolat nélkül -> újraindítás (utolsó mentsvár)
+unsigned long lastWifiAttempt = 0;
+const unsigned long wifiRetryInterval = 15000;    // Wi-Fi újracsatlakozási próba 15 mp-enként
 unsigned long lastReconnectAttempt = 0;
 const unsigned long reconnectInterval = 5000;     // MQTT újracsatlakozás
 
@@ -132,6 +134,26 @@ void tryMqttReconnect() {
   }
 }
 
+// ---------------- Wi-Fi karbantartás (nem blokkoló) ----------------
+bool wifiWasConnected = false;
+void wifiMaintain() {
+  bool connected = (WiFi.status() == WL_CONNECTED);
+  if (connected && !wifiWasConnected) {
+    Serial.print("[WiFi] Csatlakoztatva! IP: ");
+    Serial.println(WiFi.localIP());
+  } else if (!connected && wifiWasConnected) {
+    Serial.println("[WiFi] Kapcsolat elveszett, a helyi szabályozás tovább fut.");
+  }
+  wifiWasConnected = connected;
+  if (connected) return;
+
+  if (millis() - lastWifiAttempt < wifiRetryInterval) return;
+  lastWifiAttempt = millis();
+  Serial.printf("[WiFi] Nincs kapcsolat (kód: %d), újrapróbálkozás...\n", WiFi.status());
+  WiFi.disconnect();
+  WiFi.begin(ssid, password);
+}
+
 // ---------------- Setup ----------------
 void setup() {
   Serial.begin(115200);
@@ -149,16 +171,16 @@ void setup() {
   // Wi-Fi csatlakozás
   Serial.print("Csatlakozás a Wi-Fi hálózathoz: ");
   Serial.println(ssid);
+  WiFi.persistent(false);
+  WiFi.mode(WIFI_STA);
+  WiFi.setSleep(false);
   WiFi.setAutoReconnect(true);
   WiFi.begin(ssid, password);
+  WiFi.setTxPower(WIFI_POWER_8_5dBm);   // Super Mini: alacsonyabb adóteljesítmény gyakran stabilabb
 
-  while (WiFi.status() != WL_CONNECTED) {
-    delay(500);
-    Serial.print(".");
-  }
-  Serial.println("\nWi-Fi csatlakoztatva!");
-  Serial.print("IP cím: ");
-  Serial.println(WiFi.localIP());
+  // NEM várunk a csatlakozásra: a szabályozás (relé + LED-ek) a Wi-Fi nélkül is azonnal fut,
+  // a csatlakozás a háttérben történik (lásd wifiMaintain()).
+  Serial.println("Wi-Fi csatlakozás a háttérben indul, a szabályozás addig is működik.");
 
   // WebSocket kliens indítása
   webSocket.begin(ws_server_ip, ws_server_port, ws_path);
@@ -176,7 +198,8 @@ void setup() {
 // ---------------- Loop ----------------
 void loop() {
   // Kapcsolatok életben tartása (nem blokkoló)
-  webSocket.loop();
+  wifiMaintain();
+  if (WiFi.status() == WL_CONNECTED) webSocket.loop();   // Wi-Fi nélkül nem próbálkozik (nem lassítja a ciklust)
   if (mqttClient.connected()) {
     mqttClient.loop();
   } else if (millis() - lastReconnectAttempt > reconnectInterval) {
@@ -231,7 +254,7 @@ void loop() {
   if (webSocket.isConnected() || mqttClient.connected()) {
     lastConnectedTime = millis();
   } else if (millis() - lastConnectedTime > timeoutInterval) {
-    Serial.println("Kritikus hiba: Nincs kapcsolat. Wi-Fi modem leállítása...");
+    Serial.println("Kritikus hiba: 10 perce nincs kapcsolat. Wi-Fi modem leállítása...");
     WiFi.disconnect(true);          // 1. szabályos bontás
     WiFi.mode(WIFI_OFF);            // 2. a Wi-Fi rádió kikapcsolása
     delay(1500);                    // 3. várunk, hogy a hardver "kisüljön"
